@@ -1,104 +1,80 @@
 library(httr)
 library(jsonlite)
+library(rvest)   # bruges i SetColnames()
 
-# læs adgangsoplysninger fra en separat fil 
+# læs adgangsoplysninger fra en separat fil (filen må ikke på GitHub)
 credentials <- fromJSON("credentials.json")
 clientID <- credentials$clientId
 clientSecret <- credentials$clientSecret
 
-
-# Request an access token
-
+# hent et adgangstoken (lever ca. 10 minutter)
 getToken <- function() {
-  token=NULL
+  token <- NULL
   response <- POST(
     url = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token",
-    body = list(
-      grant_type = "client_credentials",
-      client_id = clientID,
-      client_secret = clientSecret
-    ),
+    body = list(grant_type = "client_credentials",
+                client_id = clientID,
+                client_secret = clientSecret),
     encode = "form"
   )
-  
-  # Parse the JSON response
-  response$status_code
-  if (response$status_code == 200) {
-    content <- content(response, as = "parsed", type = "application/json")
-    token <- content$access_token
+  if (status_code(response) == 200) {
+    svar <- content(response, as = "parsed", type = "application/json")
+    token <- svar$access_token
   }
   return(token)
 }
 
-
-# 401 betyder error
-# Laver basic url uden argumenter
-getRawFromUrl <- function(url, token){
-  rawres <- GET(url, add_headers(Authorization = paste("Bearer", token, sep = " ")))
-  status <- rawres$status_code
-  if(status==401){
-    token <- getToken() }
+# hent rå data fra en URL – ved 401 (udløbet token) hentes nyt token, og der prøves igen
+getRawFromUrl <- function(url, token) {
+  rawres <- GET(url, add_headers(Authorization = paste("Bearer", token)))
+  if (status_code(rawres) == 401) {
+    token <- getToken()
+    rawres <- GET(url, add_headers(Authorization = paste("Bearer", token)))
+  }
   return(rawres)
 }
 
-# Laver url med bbox
-getRawFrombbox <- function(baseurl, token, lamin, lomin, lamax, lomax){
-  url <- paste0(baseurl, "?", "lamin=", lamin, "&lomin=",lomin, "&lamax=", lamax, "&lomax=", lomax)
-  rawres <- GET(url, add_headers(Authorization = paste("Bearer", token, sep = " ")))
-  status <- rawres$status_code
-  if(status==401){
-    token <- getToken() }
-  return(rawres)
+# byg URL med bounding box og hent rå data
+getRawFrombbox <- function(baseurl, token, lamin, lomin, lamax, lomax) {
+  url <- paste0(baseurl, "?lamin=", lamin, "&lomin=", lomin,
+                "&lamax=", lamax, "&lomax=", lomax)
+  return(getRawFromUrl(url, token))
 }
 
-# Sætter navne på dataframes
-SetColnames <- function(dataframe){
-  page=read_html("https://openskynetwork.github.io/opensky-api/rest.html")
-  tabs=page |> html_elements("table") |> html_table()
-  vars=tabs[[5]]
-  colnames(vars)
-  
-  #lav dette til en vector der kan bruges i colnames
-  names=unlist(vars$Property)
-  names=names[1:(length(names)-1)]
-  
-  colnames(dataframe) <- names
+# sæt kolonnenavne på states-data (hentet fra OpenSky-dokumentationen)
+SetColnames <- function(dataframe) {
+  page <- read_html("https://openskynetwork.github.io/opensky-api/rest.html")
+  tabs <- page |> html_elements("table") |> html_table()
+  navne <- unlist(tabs[[5]]$Property)
+  navne <- navne[1:(length(navne) - 1)]   # data har én kolonne mindre end tabellen
+  colnames(dataframe) <- navne
   return(dataframe)
 }
 
-
-# funktion til plots
-Plot_lat_lng <- function(flydata){
-  plot(flydata[,"lat"], flydata[, "lng"], 
-       type = "p", 
-       main = "latitude and longtitude", 
-       xlab = "latitude", 
-       ylab = "longtitude")
+# simple plots af et track
+Plot_lat_lng <- function(flydata) {
+  plot(flydata[, "lng"], flydata[, "lat"],
+       main = "Rute", xlab = "longitude", ylab = "latitude")
 }
 
-Plot_time_crs <- function(flydata){
-  plot(flydata[,"time"], flydata[, "crs"], 
-       type = "p", 
-       main = "crs and time", 
-       xlab = "time", 
-       ylab = "crs")
+Plot_time_crs <- function(flydata) {
+  plot(flydata[, "time"], flydata[, "crs"],
+       main = "Kurs over tid", xlab = "tid", ylab = "kurs")
 }
 
-Plot_time_alt <- function(flydata){
-  plot(flydata[,"time"], flydata[, "alt"], 
-       type = "p", 
-       main = "altitude and time", 
-       xlab = "time", 
-       ylab = "altitude")
+Plot_time_alt <- function(flydata) {
+  plot(flydata[, "time"], flydata[, "alt"],
+       main = "Højde over tid", xlab = "tid", ylab = "højde")
 }
 
-MapPlot <- function(flydata){
-  leaflet(flydata) %>%
-    addTiles() %>%
-    addPolylines(lat = ~lat, lng = ~lng)
+# rute på et interaktivt kort (kræver pakken leaflet)
+MapPlot <- function(flydata) {
+  leaflet::leaflet(flydata) |>
+    leaflet::addTiles() |>
+    leaflet::addPolylines(lat = ~lat, lng = ~lng)
 }
 
-# funktion: hent track for et fly (giver NULL, hvis der ikke findes en rute)
+# hent track for ét fly (giver NULL, hvis der ikke findes en rute)
 hentTrack <- function(icao, token) {
   url <- paste0("https://opensky-network.org/api/tracks/all?icao24=", icao, "&time=0")
   res <- GET(url, add_headers(Authorization = paste("Bearer", token)))
