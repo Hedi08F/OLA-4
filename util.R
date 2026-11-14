@@ -1,7 +1,7 @@
 library(httr)
 library(jsonlite)
 
-# læs adgangsoplysninger fra en separat fil (filen må ikke på GitHub)
+# læs adgangsoplysninger fra en separat fil 
 credentials <- fromJSON("credentials.json")
 clientID <- credentials$clientId
 clientSecret <- credentials$clientSecret
@@ -96,4 +96,20 @@ MapPlot <- function(flydata){
   leaflet(flydata) %>%
     addTiles() %>%
     addPolylines(lat = ~lat, lng = ~lng)
+}
+
+# funktion: hent track for et fly (giver NULL, hvis der ikke findes en rute)
+hentTrack <- function(icao, token) {
+  url <- paste0("https://opensky-network.org/api/tracks/all?icao24=", icao, "&time=0")
+  res <- GET(url, add_headers(Authorization = paste("Bearer", token)))
+  if (status_code(res) == 429) stop("For mange forespørgsler (429) – vent og prøv igen")
+  if (status_code(res) != 200) return(NULL)
+  
+  data <- fromJSON(content(res, as = "text"))
+  if (is.null(data$path)) return(NULL)   # svar uden rute
+  track <- as.data.frame(data$path)
+  colnames(track) <- c("time", "lat", "lng", "alt", "crs", "grd")
+  track$icao24 <- data$icao24
+  track$callsign <- data$callsign
+  return(track)
 }
