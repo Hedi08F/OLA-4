@@ -2,7 +2,7 @@ library(httr)
 library(jsonlite)
 library(rvest)   # bruges i SetColnames()
 
-# læs adgangsoplysninger fra en separat fil (filen må ikke på GitHub)
+# læs adgangsoplysninger fra en separat fil 
 credentials <- fromJSON("credentials.json")
 clientID <- credentials$clientId
 clientSecret <- credentials$clientSecret
