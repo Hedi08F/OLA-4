@@ -8,7 +8,7 @@ Projektet består af tre opgaver. Hver opgave ligger i sin egen mappe.
 | `Opgave2` | MySQL-database til Bilbasen-data: skema, første kørsel og opdatering |
 | `Opgave3` | OpenSky: find cirklende fly over Nordsøen og automatisk rapport |
 
-Se `README.md` i hver mappe for kørselsrækkefølge, hvis den findes.
+Se `README.md` i hver mappe for kørselsrækkefølge.
 
 ## Sikkerhed
 Adgangskoder og loginoplysninger ligger ikke i koden.
