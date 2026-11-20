@@ -41,8 +41,9 @@ normal$grd <- as.logical(normal$grd)
 cirkel$grd <- as.logical(cirkel$grd)
 
 # saml begge fly i én dataframe
-normal$type <- "Normalt fly"
-cirkel$type <- "Cirklende fly"
+normal$type <- "Normalt fly (GCMVK)"
+cirkel$type <- "Cirklende fly (DRAKEN11)"
+
 begge <- bind_rows(normal, cirkel) |>
   group_by(type) |>
   arrange(time, .by_group = TRUE) |>                                          # sørg for tidsorden
@@ -70,13 +71,16 @@ kilde <- paste0("Kilde: OpenSky Network, /tracks/all (normalt fly, ",
 # plot 1: ruten på kortet (hvert fly i sin egen skala)
 p1 <- ggplot(begge, aes(x = lng, y = lat)) +
   geom_path(colour = "#2E6DB4", linewidth = 0.7) +
+  geom_point(colour = "#B34747", size = 0.8) +      # hvert målepunkt fra OpenSky
   facet_wrap(~ type, scales = "free") +
   labs(title = "Rute: normalt fly og cirklende fly",
+       subtitle = "Røde punkter = målepunkter fra OpenSky. Tætte i sving, langt fra hinanden på lige strækninger.",
        x = "Longitude", y = "Latitude", caption = kilde) +
   tema +
   theme(text = element_text(size = 14))   # større tekst, så figuren kan læses i rapporten
 print(p1)
 ggsave("3_2_rute.png", p1, width = 11, height = 6.5, dpi = 300, bg = "white")
+
 
 # plot 2: rosediagram – estimeret tid i hver retning
 # (vi antager, at kursen er uændret indtil næste målepunkt)

@@ -110,3 +110,39 @@ tabel |>
 saveRDS(alle, "alle_3_4.rds")     # alle mål og alle tre metoder
 saveRDS(tabel, "tabel_3_4.rds")   # den endelige tabel
 
+
+# 9. Figur: de tre metoder sammenlignet
+library(tidyr)
+
+sammen <- tabel |>
+  group_by(isOff) |>
+  summarise(sdcourse = sum(sdcourse, na.rm = TRUE),
+            lmres    = sum(lmres, na.rm = TRUE),
+            myOwnAlg = sum(myOwnAlg, na.rm = TRUE)) |>
+  pivot_longer(-isOff, names_to = "metode", values_to = "antal") |>
+  mutate(n      = ifelse(isOff == 1, 9, 102),
+         panel  = ifelse(isOff == 1,
+                         "Fundet blandt 9 kendte cirklende fly\n(højere er bedre)",
+                         "Markeret blandt dagens 102 fly\n(lavere er bedre)"),
+         metode = factor(metode,
+                         levels = c("sdcourse", "lmres", "myOwnAlg"),
+                         labels = c("SD > 10°", "R² < 0,9", "Vores algoritme")),
+         etiket = paste(antal, "af", n),
+         vores  = metode == "Vores algoritme")
+
+p <- ggplot(sammen, aes(x = metode, y = antal, fill = vores)) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = etiket), vjust = -0.5, size = 4.5) +
+  facet_wrap(~ panel, scales = "free_y") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +   # plads til tallene
+  scale_fill_manual(values = c("FALSE" = "#B0B7C3", "TRUE" = "#2E6DB4"), guide = "none") +
+  labs(title = "Tre metoder sammenlignet",
+       x = NULL, y = "Antal fly",
+       caption = "Kilde: OpenSky Network, opgavens RDS-filer og egne beregninger") +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        strip.text = element_text(face = "bold", size = 12),
+        panel.grid.major.x = element_blank())
+
+print(p)
+ggsave("3_4_metoder.png", p, width = 9, height = 4.5, dpi = 300, bg = "white")
