@@ -67,16 +67,22 @@ ruter <- ruter |>
   mutate(time = as.numeric(time),
          lat = as.numeric(lat),
          lng = as.numeric(lng)) |>
-  arrange(callsign, time)                          # punkterne i tidsrækkefølge
+  arrange(callsign, time) |>                       # punkterne i tidsrækkefølge
+  left_join(select(markerede, icao24, samlet_omgange), by = "icao24") |>
+  mutate(titel = paste0(callsign, " – ", round(samlet_omgange, 1), " omgange"))
 
 p5 <- ggplot(ruter, aes(x = lng, y = lat)) +
   geom_path(colour = "#2E6DB4") +
-  facet_wrap(~ callsign, scales = "free") +        # hvert fly i sin egen skala
+  geom_point(colour = "#B34747", size = 0.6) +     # hvert målepunkt fra OpenSky
+  facet_wrap(~ titel, scales = "free") +           # hvert fly i sin egen skala
   labs(title = "Fly markeret som cirklende af vores egen metode",
-       x = "Longitude", y = "Latitude") +
+       subtitle = "Samlet drejning (omgange) står over hvert panel",
+       x = "Longitude", y = "Latitude",
+       caption = "Kilde: OpenSky Network, /tracks/all, data fra 14.11.2026 kl. 18.48") +
   theme_minimal()
 print(p5)
 ggsave("3_4_ruter.png", p5, width = 9, height = 5, dpi = 300, bg = "white")
+
 
 # 6. R² fra den lineære model  sammenlign de to grupper
 alle |>
