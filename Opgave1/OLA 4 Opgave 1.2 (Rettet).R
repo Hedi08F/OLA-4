@@ -120,14 +120,13 @@ saveRDS(autodf, paste0("autoscout_id4_", Sys.Date(), ".rds"))
 #                 DEL B: SAMMENLIGN DANMARK OG TYSKLAND
 # =====================================================================
 
-#### B1: INDLÆS DATA ####
+# Trin 1 INDLÆS DATA 
 
-dk = readRDS("id4_biler_ren6.rds")                # Bilbasen (renset i opgave 1.1)
-de = readRDS("autoscout_id4_2026-11-15.rds")      # AutoScout24 (gemt i DEL A)
+dk = readRDS("id4_biler_ren6.rds")                
+de = readRDS("autoscout_id4_2026-11-15.rds")      
 
 
-#### B2: SAMME REGEL FOR "NY BIL" I BEGGE LANDE ####
-# "Ny" bil i momsloven: højst 6.000 km eller under 6 måneder gammel -> tages fra.
+#Trin 2 "Ny" bil i momsloven: højst 6.000 km eller under 6 måneder gammel -> tages fra.
 # Reglen bruges på BÅDE de danske og de tyske biler, så vi sammenligner ens biler.
 
 eurkurs        = 7.46     # kr. pr. euro
@@ -135,27 +134,28 @@ importudgift   = 10000    # transport, syn og nummerplader (vores skøn)
 afgiftsgraense = 419000   # elbiler under ca. 419.000 kr. betaler ikke registreringsafgift i 2026
 graense_dato   = as.Date("2026-11-15") - 183   # 6 måneder før scrape
 
-# Danmark: registreringsdatoen står først i details, fx "3/2023\n44.000 km ..."
+#Danmark
+
 dk$foerste_reg = str_extract(dk$details, "^\\d{1,2}/\\d{4}")
 dk$reg_dato    = as.Date(paste0("1/", dk$foerste_reg), format = "%d/%m/%Y")
 dk$ny_moms     = dk$km <= 6000 | dk$reg_dato > graense_dato
 
-nrow(dk)                          # 1467 før
+nrow(dk)                          
 dk = dk %>% filter(!ny_moms)
-nrow(dk)                          # 1433 efter (34 næsten nye biler fjernet)
+nrow(dk)                          
 
 # Tyskland
 de$reg_dato = as.Date(paste0("01-", de$foerste_reg), format = "%d-%m-%Y")
 de$ny_moms  = de$km <= 6000 | de$reg_dato > graense_dato
 
 
-#### B3: GØR DEN TYSKE PRIS TIL EN DANSK PRIS ####
+# Trin 3:  GØR DEN TYSKE PRIS TIL EN DANSK PRIS 
 
 de_brugt = de %>% filter(!ny_moms, pris_eur * eurkurs < afgiftsgraense)
 de_brugt$dk_pris = de_brugt$pris_eur * eurkurs + importudgift
 
 
-#### B4: FÆLLES UDSEENDE ####
+# FÆLLES UDSEENDE TIL DIAGRAMMERNE
 
 graa     = "#CFC8BB"   # Danmark (sand)
 blaa     = "#1F4E79"   # Tyskland (mørkeblå)
@@ -201,17 +201,17 @@ celler = inner_join(
   by = c("aar", "km_gruppe")) %>%
   filter(n_dk >= 10, n_de >= 10, aar >= 2021, aar <= 2025)
 
-# OBS: tallene i kommentarerne er fra FØR den fælles "ny bil"-regel – opdatér efter kørsel
-nrow(celler)                                 # før: 17 grupper
-sum(celler$pris_de < celler$pris_dk)         # før: Tyskland billigst i alle 17
 
-pris_dk   = weighted.mean(celler$pris_dk, celler$n_dk)   # før: ca. 257.000 kr.
-pris_de   = weighted.mean(celler$pris_de, celler$n_dk)   # før: ca. 248.000 kr. (inkl. import)
-spar      = pris_dk - pris_de                            # før: ca. 9.200 kr.
-spar_pct  = spar / pris_dk * 100                         # før: ca. 3,6 %
+nrow(celler)                                 
+sum(celler$pris_de < celler$pris_dk)         
+
+pris_dk   = weighted.mean(celler$pris_dk, celler$n_dk)   
+pris_de   = weighted.mean(celler$pris_de, celler$n_dk)   
+spar      = pris_dk - pris_de                            
+spar_pct  = spar / pris_dk * 100                         
 c(pris_dk, pris_de, spar, spar_pct)
 
-# søjlerne: Danmark = én del, Tyskland = bilen + import
+
 regnestykke = data.frame(
   koeb = c("Køb i Danmark", "Køb i Tyskland", "Køb i Tyskland"),
   del  = c("Danmark", "Tyskland", "Import 10.000 kr."),
@@ -240,6 +240,7 @@ diagram1 = ggplot(regnestykke, aes(x = kr / 1000, y = koeb, fill = del)) +
         panel.grid = element_blank(),
         axis.text.x = element_blank(),
         axis.text.y = element_text(size = 12.5, color = tekst))
+
 diagram1
 
 
@@ -319,7 +320,37 @@ diagram3 = ggplot(pr_km_lang, aes(x = km_navn, y = pris / 1000, fill = land)) +
 diagram3
 
 
-#EKSTRA ANALYSE IKKE EN DEL AF OPGAVEN!
+#### Ekstra Analyse: AFHÆNGER BESPARELSEN AF, HVORDAN VI VÆGTER? ####
+# Vores hovedresultat vægter de 17 grupper efter antal danske biler.
+# Her tjekker vi to andre måder. Giver de næsten det samme, er resultatet robust.
+
+celler$spar_pct = (celler$pris_dk - celler$pris_de) / celler$pris_dk * 100
+
+weighted.mean(celler$spar_pct, celler$n_dk)   # vægtet efter danske biler (hovedresultat)
+weighted.mean(celler$spar_pct, celler$n_de)   # vægtet efter tyske biler
+mean(celler$spar_pct)                         # alle grupper tæller lige meget
+
+
+#### EKSTRA 2: HVOR HURTIGT FALDER EN ID.4 I PRIS? ####
+# Medianpris pr. årgang. Den tyske pris er UDEN import, så vi kun ser bilens egen værdi.
+
+vaerdifald = inner_join(
+  dk %>% filter(aar >= 2021, aar <= 2025) %>% group_by(aar) %>% summarise(Danmark = median(price)),
+  de_brugt %>% filter(aar >= 2021, aar <= 2025) %>% group_by(aar) %>% summarise(Tyskland = median(pris_eur * eurkurs)),
+  by = "aar") %>%
+  arrange(desc(aar))
+
+# pris i procent af en 2025-model
+vaerdifald$dk_pct = round(vaerdifald$Danmark  / vaerdifald$Danmark[vaerdifald$aar == 2025]  * 100)
+vaerdifald$de_pct = round(vaerdifald$Tyskland / vaerdifald$Tyskland[vaerdifald$aar == 2025] * 100)
+vaerdifald
+
+# gennemsnitligt værdifald pr. år over 4 år (fra 2025- til 2021-model)
+(1 - (vaerdifald$dk_pct[vaerdifald$aar == 2021] / 100)^(1/4)) * 100   # Danmark
+(1 - (vaerdifald$de_pct[vaerdifald$aar == 2021] / 100)^(1/4)) * 100   # Tyskland
+
+
+#EKSTRA ANALYSE 
 
 #DIAGRAM 4: HVAD SKER DER, NÅR DEN NYE AFGIFT KOMMER I 2027? 
 

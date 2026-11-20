@@ -20,7 +20,7 @@ b <- ChromoteSession$new()
 # bilbasen.dk -> VW -> ID.4 -> El -> side 2 -> kopier url -> slet tallet efter page=
 
 baseurl="https://www.bilbasen.dk/brugt/bil/vw/id2314?fuel=3&includeengroscvr=true&includeleasing=false&page="
-limit=55   # ca. 1507 biler / 30 pr. side = 51 sider + lidt ekstra. Løkken stopper selv
+limit=55   
 
 
 # åbn side 1 og vis browseren 
@@ -28,7 +28,7 @@ limit=55   # ca. 1507 biler / 30 pr. side = 51 sider + lidt ekstra. Løkken stop
 b$Page$navigate(paste0(baseurl, 1))
 Sys.sleep(4)
 b$view()
-# DevTools i vinduet: Ctrl+Shift+C -> klik på pris, model osv.
+# DevTools i vinduet: Ctrl+Shift+C -> klik på pris, model osv
 
 
 
@@ -260,7 +260,7 @@ cardf = left_join(cardf,
                   by = "carid")
 
 
-#### DEL 6: FORHANDLERTABEL + CVR (MANUELT ARBEJDE) ####
+#### DEL 6: FORHANDLERTABEL
 
 # én række pr. forhandler (mange biler har samme forhandler)
 
@@ -269,21 +269,6 @@ forhandlere = dealerdf %>%
   distinct(dealer_id, .keep_all = TRUE)
 
 nrow(forhandlere)             # antal forskellige forhandlere
-sum(is.na(forhandlere$cvr))   # hvor mange mangler CVR
-
-# eksporter dem der mangler CVR -> åbn i Excel
-# slå navn + adresse op på datacvr.virk.dk og skriv CVR i kolonnen cvr
-write.csv2(forhandlere %>% filter(is.na(cvr)), "mangler_cvr.csv", row.names = FALSE)
-
-# når du har udfyldt filen i Excel og gemt den, så læs den ind igen
-manuel = read.csv2("mangler_cvr.csv", colClasses = "character")
-
-forhandlere = forhandlere %>%
-  left_join(manuel %>% select(dealer_id, cvr_manuel = cvr), by = "dealer_id") %>%
-  mutate(cvr = ifelse(is.na(cvr), cvr_manuel, cvr)) %>%
-  select(-cvr_manuel)
-
-sum(is.na(forhandlere$cvr))   # skal nu være 0 (eller tæt på)
 
 
 #### DEL 7: TJEK DATA ####
