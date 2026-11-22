@@ -1,4 +1,4 @@
-# =====================================================================
+
 # OLA 4 - Opgave 1.1: Hente data fra Bilbasen
 # Lukket serie: VW ID.4, el, uden leasing (ca. 1507 biler = 51 sider)
 
