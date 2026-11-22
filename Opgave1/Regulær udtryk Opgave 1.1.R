@@ -1,8 +1,8 @@
-# =====================================================================
+
 # OLA 4 - Opgave 1.1: Rens data med regulære udtryk
 # Input:  id4_biler_2026-11-13.rds
 # Output: id4_biler_ren6.rds
-# =====================================================================
+
 
 library(dplyr)
 library(stringr)
