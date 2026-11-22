@@ -1,12 +1,12 @@
-# =====================================================================
+
 # OLA 4 – Opgave 1.2: ER DET BILLIGERE AT KØBE ID.4 I TYSKLAND?
 #
 # DEL A: Scrape VW ID.4 fra AutoScout24 (Tyskland)       
 # DEL B: Sammenlign med Bilbasen (id4_biler_ren6.rds)     
 #
-# Scrapingen tager lang tid. Når den er kørt én gang, kan man springe
+# Scrapingen tager lang tid. Når den er kørt en gang, kan man springe
 # DEL A over og nøjes med at køre DEL B, som læser den gemte fil.
-# =====================================================================
+
 
 library(chromote)
 library(rvest)
@@ -17,11 +17,10 @@ library(tidyr)
 library(ggplot2)
 
 
-# =====================================================================
 #                    DEL A: SCRAPE AUTOSCOUT24
 # Samme serie som Bilbasen: VW ID.4, el, kun forhandlere (custtype=D)
 # Ca. 1.745 biler = 88 sider à 20 biler
-# =====================================================================
+
 
 # init log og chromote
 log_open(file_name = "autoscout_log")
@@ -116,9 +115,9 @@ saveRDS(autodf, paste0("autoscout_id4_", Sys.Date(), ".rds"))
 
 
 
-# =====================================================================
+
 #                 DEL B: SAMMENLIGN DANMARK OG TYSKLAND
-# =====================================================================
+
 
 # Trin 1 INDLÆS DATA 
 
