@@ -1,12 +1,12 @@
-# =====================================================================
+
 # OLA 4 – Opgave 1.2: ER DET BILLIGERE AT KØBE ID.4 I TYSKLAND?
 #
 # DEL A: Scrape VW ID.4 fra AutoScout24 (Tyskland)       
 # DEL B: Sammenlign med Bilbasen (id4_biler_ren6.rds)     
 #
-# Scrapingen tager lang tid. Når den er kørt én gang, kan man springe
+# Scrapingen tager lang tid. Når den er kørt en gang, kan man springe
 # DEL A over og nøjes med at køre DEL B, som læser den gemte fil.
-# =====================================================================
+
 
 library(chromote)
 library(rvest)
@@ -17,11 +17,11 @@ library(tidyr)
 library(ggplot2)
 
 
-# =====================================================================
+
 #                    DEL A: SCRAPE AUTOSCOUT24
 # Samme serie som Bilbasen: VW ID.4, el, kun forhandlere (custtype=D)
 # Ca. 1.745 biler = 88 sider à 20 biler
-# =====================================================================
+
 
 # init log og chromote
 log_open(file_name = "autoscout_log")
@@ -56,6 +56,8 @@ testbil %>% html_element("a") %>% html_attr("href")
 #### A2: HENT ALLE SIDER ####
 
 autodf = data.frame()
+
+#loop
 
 for (i in 1:limit) {
   url = paste0(baseurl, i)
@@ -116,9 +118,9 @@ saveRDS(autodf, paste0("autoscout_id4_", Sys.Date(), ".rds"))
 
 
 
-# =====================================================================
+
 #                 DEL B: SAMMENLIGN DANMARK OG TYSKLAND
-# =====================================================================
+
 
 # Trin 1 INDLÆS DATA 
 
@@ -191,9 +193,14 @@ mit_tema = theme_minimal(base_size = 12) +
 # Vi sammenligner biler med samme årgang og samme km (grupper med mindst 10 biler i hvert land)
 # og tager gennemsnittet, vægtet efter antal danske biler.
 
+
+#Opbygning af 17 grupper
+
 km_grupper = c(0, 25000, 50000, 75000, 100000, Inf)
 dk$km_gruppe       = cut(dk$km, km_grupper)
 de_brugt$km_gruppe = cut(de_brugt$km, km_grupper)
+
+#År og kilometer tilsammen
 
 celler = inner_join(
   dk %>% group_by(aar, km_gruppe) %>% summarise(n_dk = n(), pris_dk = median(price), .groups = "drop"),
@@ -203,7 +210,11 @@ celler = inner_join(
 
 
 nrow(celler)                                 
-sum(celler$pris_de < celler$pris_dk)         
+sum(celler$pris_de < celler$pris_dk)
+
+
+#Beregn besparelsen på 3,5 %.
+
 
 pris_dk   = weighted.mean(celler$pris_dk, celler$n_dk)   
 pris_de   = weighted.mean(celler$pris_de, celler$n_dk)   
@@ -218,6 +229,8 @@ regnestykke = data.frame(
   kr   = c(pris_dk, pris_de - importudgift, importudgift))
 regnestykke$koeb = factor(regnestykke$koeb, levels = c("Køb i Tyskland", "Køb i Danmark"))
 regnestykke$del  = factor(regnestykke$del,  levels = c("Danmark", "Tyskland", "Import 10.000 kr."))
+
+#diagram1
 
 diagram1 = ggplot(regnestykke, aes(x = kr / 1000, y = koeb, fill = del)) +
   geom_col(width = 0.55, position = position_stack(reverse = TRUE)) +
@@ -248,6 +261,8 @@ diagram1
 # Venstre prik = typisk dansk pris, højre prik = typisk tysk pris (inkl. import).
 # Når linjen går nedad, er Tyskland billigst.
 
+#Byggeårsdiagram
+
 pr_aar = inner_join(
   dk %>% filter(aar >= 2021, aar <= 2025) %>% group_by(aar) %>% summarise(Danmark = median(price)),
   de_brugt %>% filter(aar >= 2021, aar <= 2025) %>% group_by(aar) %>% summarise(Tyskland = median(dk_pris)),
@@ -256,6 +271,7 @@ pr_aar = inner_join(
          tekst    = ifelse(spar_pct >= 0.05, paste0(pct(spar_pct), " % billigere"), "samme pris"))
 pr_aar
 
+#Sammenligning af produktionsår
 
 pr_aar_lang = pr_aar %>%
   pivot_longer(c(Danmark, Tyskland), names_to = "land", values_to = "pris") %>%
@@ -285,9 +301,13 @@ diagram2
 #### DIAGRAM 3: GÆLDER DET, UANSET HVOR LANGT BILEN HAR KØRT? ####
 # Bilerne deles i 5 km-grupper. For hver gruppe: typisk pris i Danmark og i Tyskland.
 
+#Sammenligning af driftskilometer
+
 km_navne = c("0-25.000 km", "25-50.000 km", "50-75.000 km", "75-100.000 km", "over 100.000 km")
 dk$km_navn       = cut(dk$km, km_grupper, labels = km_navne)
 de_brugt$km_navn = cut(de_brugt$km, km_grupper, labels = km_navne)
+
+#Driftskilometer
 
 pr_km = inner_join(
   dk %>% group_by(km_navn) %>% summarise(Danmark = median(price)),
@@ -323,6 +343,8 @@ diagram3
 #### Ekstra Analyse: AFHÆNGER BESPARELSEN AF, HVORDAN VI VÆGTER? ####
 # Vores hovedresultat vægter de 17 grupper efter antal danske biler.
 # Her tjekker vi to andre måder. Giver de næsten det samme, er resultatet robust.
+
+#Undersøgelse af effekten af vægtningsmetoden
 
 celler$spar_pct = (celler$pris_dk - celler$pris_de) / celler$pris_dk * 100
 
