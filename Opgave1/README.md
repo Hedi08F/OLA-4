@@ -11,6 +11,7 @@ Alle scripts køres med mappen `Opgave1` som working directory, fordi filerne l�
    og sammenligner priserne med Danmark ud fra `id4_biler_ren6.rds`.
 4. `OPGAVE 1.3 - POWER.R` – scraper Powers kampagneside med chromote
    (scroll og indsamling efter hvert scroll) og gemmer `power.csv`.
+5. `figur_1_1_tekst.R` – laver figur 1.1c (`figur_1_1_tekst.png`) ud fra `id4_biler_ren6.rds`.
 
 ## Data
 - `id4_raa.rds` – rå data fra Bilbasen.

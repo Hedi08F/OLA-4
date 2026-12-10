@@ -12,6 +12,8 @@ Alle scripts køres med mappen `Opgave3` som working directory, fordi de bruger
 
 `util.R` indeholder fælles funktioner, som de andre scripts bruger.
 
+`figur_3_4_metoder.R` laver figur 3.4a (`figur_3_4_metoder.png`) ud fra `tabel_3_4.rds`.
+
 Øvrige scripts: `GetPLanes.R`, `collData.R` og `getCircI.R` er udleveret kode og egne forsøg,
 og `explore.R` undersøger datastrukturen. De bruges ikke af `opgave3_1.R`–`opgave3_5.R`.
 
