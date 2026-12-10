@@ -1,5 +1,10 @@
+
+Gitignore
+ · TXT
 credentials.json
 gmail_creds
 .Rproj.user
 .Rhistory
 .RData
+.Renviron
+ 
